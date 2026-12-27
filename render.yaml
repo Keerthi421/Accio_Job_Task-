@@ -1,0 +1,29 @@
+# Render Blueprint: the web service and Redis. Postgres lives on Neon, because
+# Render's free Postgres is deleted after about a month.
+services:
+  - type: keyvalue
+    name: tomato-redis
+    plan: free
+    region: singapore
+    ipAllowList: []   # reachable only from inside Render
+  - type: web
+    name: tomato-live
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false   # Render asks for it; paste the Neon connection string
+      - key: REDIS_URL
+        fromService: {type: keyvalue, name: tomato-redis, property: connectionString}
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PAYMENT_WEBHOOK_SECRET
+        value: whsec_aiopen_r2_test
+      - key: EVAL_HOOKS_ENABLED
+        value: "true"
+      - key: DEMO_PASSWORD
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
